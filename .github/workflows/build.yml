@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "main.py"
+      - "cpp/**"
       - "installer.iss"
       - ".github/workflows/build.yml"
 
@@ -18,17 +19,22 @@ jobs:
           python-version: "3.12"
       - name: Install Python packaging dependency
         run: python -m pip install --upgrade pip pyinstaller
-      - name: Build application executable
+      - name: Build Python application executable
         run: pyinstaller --clean --onefile --windowed --name BudgieAuto main.py
+      - name: Build native C++ demo
+        run: |
+          cmake -S cpp -B build/cpp -A x64
+          cmake --build build/cpp --config Release
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Build Windows installer
         shell: pwsh
         run: '& "$env:ProgramFiles(x86)\\Inno Setup 6\\ISCC.exe" installer.iss'
-      - name: Upload executable and installer
+      - name: Upload executables and installer
         uses: actions/upload-artifact@v4
         with:
           name: BudgieAuto-Windows
           path: |
             dist/BudgieAuto.exe
+            build/cpp/Release/BudgieAutoCpp.exe
             Output/BudgieAuto_Setup.exe
